@@ -1,0 +1,66 @@
+# wepr on a single VPS, behind Caddy.
+#
+# Run from /srv/wepr/repo on the server:
+#     docker compose -f deploy/compose.yaml up -d --build
+#
+# Caddy is deliberately in this file rather than in each project's: one server
+# hosts several projects, and exactly one process can hold ports 80 and 443. Add
+# a sibling service and a block in the Caddyfile for each new site.
+
+services:
+  wepr:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: wepr:latest
+    restart: unless-stopped
+    # No ports published. Caddy reaches it over the compose network, so the
+    # application is never exposed directly to the internet.
+    expose:
+      - "8000"
+    volumes:
+      # The generated artifacts, kept out of the image and out of git. Read-only
+      # because the app writes nothing at runtime: it loads at startup and every
+      # request after that is a lookup. See deploy/README.md for how they arrive.
+      - ./artifacts/models:/app/models:ro
+      - ./artifacts/reports:/app/reports:ro
+      - ./artifacts/processed:/app/data/processed:ro
+      - ./artifacts/figures:/app/app/static/figures:ro
+    environment:
+      - TZ=Europe/Madrid
+    # 156 MB resident with --preload; 512 MB leaves generous headroom and stops a
+    # runaway process from taking the whole box down with dad's projects on it.
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and OCSP staples. This volume must persist: losing it means
+      # re-requesting certificates and risking Let's Encrypt rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - wepr
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:

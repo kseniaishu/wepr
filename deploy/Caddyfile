@@ -1,0 +1,47 @@
+# Caddy gets and renews Let's Encrypt certificates on its own; there is no
+# certbot step and no renewal cron. Point the DNS at this server, start Caddy,
+# and the certificate appears within a few seconds of the first request.
+#
+# `.dev` is on the HSTS preload list, so HTTPS is not optional on this domain:
+# browsers refuse plain HTTP to belki.dev before a request is ever sent. That
+# makes automatic certificates a requirement rather than a nicety.
+
+wepr.belki.dev {
+	reverse_proxy wepr:8000
+
+	encode gzip zstd
+
+	# The figures are PNGs regenerated only when the pipeline is re-run, and the
+	# pages are cheap to render, so cache the heavy static assets and leave the
+	# HTML alone.
+	@figures path /static/figures/*
+	header @figures Cache-Control "public, max-age=86400"
+
+	header {
+		# Caddy sets HSTS itself on this domain, but being explicit documents it.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# The app loads no third-party scripts, fonts or frames.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+# Apex: send it to the app for now so the domain is not a dead link. Replace this
+# block when belki.dev gets a landing page of its own.
+belki.dev, www.belki.dev {
+	redir https://wepr.belki.dev{uri} permanent
+}
+
+# Each additional project on this box gets a block like the one above and a
+# service in compose.yaml. Caddy is the only thing holding 80 and 443.
+#
+#	something.belki.dev {
+#		reverse_proxy something:3000
+#	}
