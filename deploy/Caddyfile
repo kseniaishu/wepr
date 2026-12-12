@@ -95,26 +95,18 @@ refcat.belki.dev {
 	header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 }
 
-# A static export of commissioned work for Smart Move Management SL, published
-# as a portfolio demo. Two things are deliberate here:
+# The Smart Move site is NOT served from this box — it is going somewhere else.
+# `deploy/export-smartmove.sh` still builds the static export, because the
+# reasoning behind exporting rather than running the PHP travels with the site
+# to whatever hosts it: the source hides its enquiry log and its mail
+# credentials behind `.htaccess`, and only Apache reads those files. Whoever
+# serves it next needs that block rewritten for their server, or
+# `data/submissions.log` becomes public.
 #
-#   1. `X-Robots-Tag` as well as the `<meta name="robots">` in each page. The
-#      company has its own domain; this copy must not compete with it in search
-#      results, and a header covers the assets the meta tag cannot.
-#   2. No PHP. See deploy/export-smartmove.sh for why — in short, the source
-#      relies on `.htaccess` to hide its enquiry log and its mail credentials,
-#      and neither protection survives being served by Caddy.
-smartmove.belki.dev {
-	root * /srv/sites/smartmove
-	file_server
-	import static_headers
-
-	header X-Robots-Tag "noindex, nofollow"
-
-	# Google Fonts for the stylesheet and the font files; inline style
-	# attributes in the markup; planet.js fetches assets/world.svg from origin.
-	header Content-Security-Policy "default-src 'none'; img-src 'self' data:; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-}
+# To bring it back here: add a `smartmove.belki.dev` block in the shape above,
+# plus `X-Robots-Tag "noindex, nofollow"` so a portfolio copy cannot compete
+# with the company's own domain, and a CSP allowing Google Fonts for styles and
+# `connect-src 'self'` for planet.js fetching assets/world.svg.
 
 # Each additional project on this box gets a block like one of the above and,
 # if it needs a runtime, a service in compose.yaml. Caddy is the only thing

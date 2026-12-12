@@ -242,3 +242,17 @@ footer a { color: var(--ink-soft); }
 	.facts th { width: auto; display: block; padding-bottom: 0.1rem; border: 0; }
 	.facts td { display: block; padding-left: 0; }
 }
+
+/* Spacing utilities. These exist as classes rather than inline `style=""`
+ * attributes because the CSP on these sites is `style-src 'self'` with no
+ * 'unsafe-inline' — a browser silently drops inline style attributes under
+ * that policy, so the margin would never have applied. */
+.mt-section { margin-top: 3.5rem; }
+.mt-block   { margin-top: 2.5rem; }
+
+/* A statement on a project card where a live link is not available yet. */
+.pending-link {
+	margin: 1.3rem 0 0;
+	font-size: 0.9rem;
+	color: var(--ink-faint);
+}

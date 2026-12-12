@@ -56,19 +56,21 @@ serves the pages that need no model, and `/api/status` reports what is missing.
       processed/
       figures/
     sites/               shipped by sync-sites.sh; served off disk by Caddy
-      landing/           belki.dev          — in git
-      refcat/            refcat.belki.dev   — in git
-      smartmove/         smartmove.belki.dev — NOT in git (see below)
+      landing/           belki.dev        — in git
+      refcat/            refcat.belki.dev — in git
 ```
 
-Four names on one box. Only `wepr` needs a process:
+Three names on one box. Only `wepr` needs a process:
 
 | Name | Served by | Source |
 |---|---|---|
 | `belki.dev` | Caddy, from disk | `deploy/sites/landing/` |
 | `wepr.belki.dev` | `gunicorn` in the `wepr` container | this repository |
 | `refcat.belki.dev` | Caddy, from disk | `deploy/sites/refcat/` |
-| `smartmove.belki.dev` | Caddy, from disk | built by `export-smartmove.sh` |
+
+The Smart Move site is hosted elsewhere by the client and is not served from
+this box. `export-smartmove.sh` is kept because the reasoning behind exporting
+it still applies wherever it lands — see below.
 
 ## First deploy
 
@@ -112,7 +114,6 @@ usermod -aG docker deploy
 | A | `www` | the server's IPv4 |
 | A | `wepr` | the server's IPv4 |
 | A | `refcat` | the server's IPv4 |
-| A | `smartmove` | the server's IPv4 |
 | AAAA | each of the above | the server's IPv6 (Hetzner gives you one) |
 
 The apex record replaces whatever the registrar parked there; `belki.dev`
@@ -122,14 +123,14 @@ landing page is unreachable.
 Wait for every name to resolve before starting Caddy:
 
 ```bash
-for h in belki.dev www.belki.dev wepr.belki.dev refcat.belki.dev smartmove.belki.dev; do
+for h in belki.dev www.belki.dev wepr.belki.dev refcat.belki.dev; do
 	printf '%-24s %s\n' "$h" "$(dig +short "$h" A)"
 done
 ```
 
 Requesting a certificate for a name that does not resolve yet burns a Let's
 Encrypt rate-limit attempt, and the limit is per registered domain — five
-failures on `belki.dev` blocks all five names, not one.
+failures on `belki.dev` blocks all four names, not one.
 
 **`.dev` is on the HSTS preload list**, so HTTPS is mandatory: browsers refuse
 plain HTTP to this domain before a request is ever sent. Caddy obtains and renews
@@ -184,22 +185,25 @@ running container will not notice new files on its own.
 
 ## The static sites
 
-Three of the four names are plain files. Caddy serves them from `/srv/sites`,
+Two of the three names are plain files. Caddy serves them from `/srv/sites`,
 mounted read-only into its container, and re-reads them per request — so a sync
 needs no restart and no reload.
 
 ```bash
-deploy/build-sites.sh          # landing + refcat: stylesheet, card images
-deploy/export-smartmove.sh     # Smart Move v2 -> static HTML
+deploy/build-sites.sh                      # landing + refcat: stylesheet, card images
 deploy/sync-sites.sh deploy@<server>
 ```
+
+`export-smartmove.sh` is not part of this flow; it builds a static copy of the
+Smart Move site for hosting elsewhere, and `sync-sites.sh` explicitly excludes
+`sites/smartmove/` so a local build cannot reach this server by accident.
 
 `build-sites.sh` copies `sites/_shared/site.css` into each site and builds the
 card images at 1200×675 from the top of each source screenshot, then writes the
 real pixel dimensions back into the `<img>` tags so the cards reserve their
 space and the page does not jump as images arrive.
 
-### Why the Smart Move site is exported rather than run
+### Why the Smart Move site is exported rather than run, wherever it lands
 
 The source is PHP, and it protects two directories with `.htaccess` files
 containing `Deny from all`.
@@ -218,14 +222,17 @@ markup is kept and intercepted by a small `demo.js`, which says plainly that
 nothing was sent rather than failing silently.
 
 The export is **not committed**: this repository is public and the site belongs
-to a client. It is rebuilt locally and shipped by `sync-sites.sh`.
+to a client. It is also **not deployed here** — the company hosts it itself.
 
-### Why the demo is kept out of search results
+Whoever serves it next inherits the `.htaccess` problem: if their web server is
+not Apache, those two `Deny from all` files protect nothing, and the enquiry log
+and the Gmail app password are exposed. That has to be rewritten for whatever
+serves it.
 
-`smartmove.belki.dev` sends `X-Robots-Tag: noindex, nofollow` and every page
-carries a matching `<meta name="robots">`. The company has its own domain; a
-portfolio copy must not compete with it or be mistaken for it. The header
-covers the assets the meta tag cannot.
+If a portfolio copy is ever published on a domain that is not the company's, it
+needs `X-Robots-Tag: noindex, nofollow` as well as the `<meta name="robots">`
+each exported page already carries — the header covers the assets the meta tag
+cannot, and the copy must not compete with the company's own site in search.
 
 ## Adding another project to the same box
 
@@ -272,7 +279,7 @@ If it is PHP, read "Why the Smart Move site is exported" above first. The
 - **The Caddyfile has not been validated by Caddy.** Docker is not installed
   where this was written, so the static-site blocks and the `static_headers`
   snippet are reasoned, not executed. Validate before the first reload, because
-  an invalid config takes all four sites down together:
+  an invalid config takes all three sites down together:
 
   ```bash
   docker compose -f deploy/compose.yaml exec caddy \
