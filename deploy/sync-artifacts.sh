@@ -41,15 +41,23 @@ if [[ "$model_count" -eq 0 ]]; then
 fi
 echo "syncing $model_count models, metrics, processed series and figures to $TARGET"
 
+# macOS still ships rsync 2.6.9, which predates --info=. Detect rather than
+# assume: the script is run from a laptop more often than from a CI box.
+if rsync --help 2>&1 | grep -q -- '--info'; then
+    STATS=(--info=stats1)
+else
+    STATS=(--stats)
+fi
+
 ssh "$TARGET" "mkdir -p $REMOTE_DIR/{models,reports,processed,figures}"
 
 # --delete so a stale artifact cannot outlive the run that produced it: when the
 # map was rekeyed by month, the old map_tavg.json would otherwise have sat on the
 # server being served indefinitely.
-rsync -az --delete --info=stats1 models/            "$TARGET:$REMOTE_DIR/models/"
-rsync -az --delete --info=stats1 reports/           "$TARGET:$REMOTE_DIR/reports/"
-rsync -az --delete --info=stats1 data/processed/    "$TARGET:$REMOTE_DIR/processed/"
-rsync -az --delete --info=stats1 app/static/figures/ "$TARGET:$REMOTE_DIR/figures/"
+rsync -az --delete "${STATS[@]}" models/             "$TARGET:$REMOTE_DIR/models/"
+rsync -az --delete "${STATS[@]}" reports/            "$TARGET:$REMOTE_DIR/reports/"
+rsync -az --delete "${STATS[@]}" data/processed/     "$TARGET:$REMOTE_DIR/processed/"
+rsync -az --delete "${STATS[@]}" app/static/figures/ "$TARGET:$REMOTE_DIR/figures/"
 
 echo
 echo "done. restart the app so it reloads them at startup:"
