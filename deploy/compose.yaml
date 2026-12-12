@@ -49,6 +49,11 @@ services:
       - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The static sites: the apex landing page, the refcat write-up and the
+      # Smart Move demo. Read-only, and not in git for the Smart Move copy —
+      # see deploy/README.md. Caddy serves these directly, so they need no
+      # container of their own.
+      - ./sites:/srv/sites:ro
       # Certificates and OCSP staples. This volume must persist: losing it means
       # re-requesting certificates and risking Let's Encrypt rate limits.
       - caddy_data:/data

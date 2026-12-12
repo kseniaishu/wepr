@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>refcat — Spanish cadastral parcels, joined across public registers</title>
+<meta name="description" content="A command-line client that takes a Spanish cadastral reference and returns the official building assessment on file plus the amenities within walking distance. IEEV.CV via WFS, OpenStreetMap via Overpass.">
+<meta name="theme-color" content="#fbfaf8">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="shell">
+    <h1>refcat</h1>
+    <p class="role">
+      What the public registers know about a Spanish cadastral parcel: the
+      building assessment on file, and what is within walking distance of it.
+    </p>
+    <ul class="meta">
+      <li><a href="https://github.com/kseniaishu/refcat">Source on GitHub</a></li>
+      <li><a href="https://belki.dev">All projects</a></li>
+      <li>Python 3.11 &middot; MIT</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+  <div class="shell prose">
+
+    <table class="facts">
+      <tr>
+        <th>In</th>
+        <td>A cadastral reference &mdash; 20 characters for a property, 14 for the parcel</td>
+      </tr>
+      <tr>
+        <th>Out</th>
+        <td>The IEEV.CV building assessment if one exists, and amenity counts within a radius</td>
+      </tr>
+      <tr>
+        <th>Sources</th>
+        <td>IEEV.CV (Generalitat Valenciana) via WFS &middot; OpenStreetMap via Overpass</td>
+      </tr>
+      <tr>
+        <th>Geometry check</th>
+        <td><span class="mono">432.1 m²</span> computed from the downloaded outline, against the Catastro&rsquo;s <span class="mono">432 m²</span> &mdash; 0.02%</td>
+      </tr>
+      <tr>
+        <th>Coordinates</th>
+        <td>EPSG:25830 → WGS84, with a pure-Python fallback agreeing with <code>pyproj</code> to 0.2 mm</td>
+      </tr>
+      <tr>
+        <th>Tests</th>
+        <td>51, no network, no secrets</td>
+      </tr>
+    </table>
+
+<pre>$ refcat 5933901YJ2753D
+
+5933901YJ2753D
+  assessment: IEE/P/2023/46/250/0000258 (built 1900)
+  bus_stop      14   nearest   23 m  Les Corts
+  education      6   nearest   43 m  Colegio Sagrado Corazón
+  park          10   nearest   56 m  (unnamed in OSM)
+  pharmacy       5   nearest  153 m  Farmacia Blanch
+  supermarket    1   nearest  301 m  Dialprix</pre>
+
+    <p>
+      Amenity counts drift as people edit OpenStreetMap, so a run today may
+      differ by one or two. That is the honest behaviour of a collaborative
+      source, not an instability in the client.
+    </p>
+
+    <figure>
+      <img src="img/amenities.png" alt="Bar chart comparing amenity counts within 500 metres of two parcels: central València has far more of every category, and Tavernes Blanques has no pharmacy at all" loading="lazy">
+      <figcaption>
+        The same command on two parcels twenty minutes apart. Central València
+        returns five pharmacies within 500 m; Tavernes Blanques returns none at
+        all. Same query, same radius, different neighbourhood.
+      </figcaption>
+    </figure>
+
+    <h2 class="section" style="margin-top:3.5rem">Why this exists</h2>
+
+    <p>
+      Spain publishes a great deal about its buildings, and publishes it in
+      pieces. The Catastro knows a parcel&rsquo;s shape, area and use. The
+      Valencian Community separately registers <em>Informes de Evaluación del
+      Edificio de Viviendas</em> &mdash; mandatory condition assessments, with
+      each building&rsquo;s year of construction and energy rating.
+      OpenStreetMap knows what is on the surrounding streets. The cadastral
+      reference is the key that connects the first two; coordinates connect to
+      the third. Joining them by hand, one reference at a time, is the thing
+      this replaces.
+    </p>
+
+    <h2 class="section" style="margin-top:3.5rem">The part that is actually difficult</h2>
+
+    <p>
+      Not fetching the data. Deciding whether what came back can be believed.
+    </p>
+
+    <h3>An HTTP 200 is not an answer</h3>
+    <p>
+      Overpass runs on volunteer mirrors of varying health. During development
+      one of them returned <strong>HTTP 200, an empty element list, and a
+      <code>timestamp_osm_base</code> of <code>118653</code></strong> &mdash; not
+      a date, just a number where a date belongs. A client that checks the
+      status code accepts that as <em>&ldquo;there are no pharmacies near this
+      address&rdquo;</em>. It is a finding, it is wrong, and nothing about it
+      looks wrong. So the response is validated on its payload, not its
+      envelope: the documented shape, the absence of a truncation remark, and a
+      timestamp that parses as a date. A mirror failing any of those is passed
+      over and the next one is tried.
+    </p>
+
+    <h3>A truncated export looks exactly like a complete one</h3>
+    <p>
+      The first version of this analysis was done by hand in Overpass Turbo,
+      exporting GeoJSON. Comparing that export against the API for the same
+      point gave <strong>10 pharmacies from the export and 20 from the
+      API</strong>. The export was not wrong &mdash; it was made with
+      <code>out center 10</code>, which caps the result at ten elements, and
+      nothing in the resulting file records that a cap was applied. A number
+      with no provenance is not evidence.
+    </p>
+
+    <h3>The geometry is checked by measuring it</h3>
+    <p>
+      A record claiming to describe a parcel is only useful if it really does.
+      The check is arithmetic: compute the area from the downloaded outline and
+      compare it to the area the Catastro publishes. The difference is
+      0.1&nbsp;m² on 432 &mdash; <strong>0.02%</strong>. That single number
+      establishes two things at once: the join found the right parcel, and the
+      projection is correct. A broken projection does not land within 0.02% by
+      accident.
+    </p>
+
+    <h3>Ask the server, not the network</h3>
+    <p>
+      IEEV.CV publishes <strong>48,878 reports</strong>, and the CSV endpoint
+      will happily hand over all of them &mdash; which makes downloading
+      everything and filtering locally the obvious path, and the wrong one. The
+      filter is instead composed as OGC XML, equality tests on the reference
+      field combined under a single <code>Or</code> and batched to stay within
+      request limits, so only matching rows ever cross the network.
+    </p>
+
+    <h3>One report can arrive twice</h3>
+    <p>
+      The WFS returns one row per evaluated entrance, so a corner building with
+      two street addresses produces two rows carrying a single report
+      identifier. Count rows and you report twice as many assessed buildings as
+      exist. Distinct report identifiers are counted instead, and a test fixes
+      that behaviour.
+    </p>
+
+    <div class="links" style="margin-top:2.5rem">
+      <a class="primary" href="https://github.com/kseniaishu/refcat">Read the source</a>
+      <a href="https://belki.dev">All projects</a>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div class="shell">
+    <p>
+      refcat is the tested, installable release of work originally built for
+      <em>Adquisición y Transmisión de Datos</em> at the Universitat Politècnica
+      de València. Only public information is used.
+      &mdash; <a href="https://belki.dev">Ksenia Ishutina</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -33,14 +33,92 @@ wepr.belki.dev {
 	}
 }
 
-# Apex: send it to the app for now so the domain is not a dead link. Replace this
-# block when belki.dev gets a landing page of its own.
-belki.dev, www.belki.dev {
-	redir https://wepr.belki.dev{uri} permanent
+# ---------------------------------------------------------------------------
+# Static sites
+#
+# These are served straight off disk from ./sites, mounted into the Caddy
+# container read-only. None of them needs a runtime, so none of them gets a
+# container: a second process would be three more things to keep alive for
+# pages that are four files and a stylesheet.
+#
+# NOTE for anything PHP that lands here later: Caddy does not read `.htaccess`.
+# It ignores those files silently rather than failing, so an Apache-era
+# `Deny from all` protecting a data or config directory stops protecting
+# anything the moment it is served from here. Rules like that have to be
+# written as `respond` blocks below, per site.
+# ---------------------------------------------------------------------------
+
+(static_headers) {
+	encode gzip zstd
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# Hashed names are not used here, so HTML must revalidate or an edit takes a
+	# day to appear. Images and CSS are allowed a week.
+	@assets path *.css *.js *.jpg *.png *.svg *.woff2
+	header @assets Cache-Control "public, max-age=604800"
+	@html path *.html /
+	header @html Cache-Control "public, max-age=0, must-revalidate"
+
+	log {
+		output stdout
+		format console
+	}
 }
 
-# Each additional project on this box gets a block like the one above and a
-# service in compose.yaml. Caddy is the only thing holding 80 and 443.
+# Apex: the one link that goes on a CV.
+belki.dev {
+	root * /srv/sites/landing
+	file_server
+	import static_headers
+
+	# The page loads nothing from anywhere else — no webfonts, no analytics,
+	# no third-party scripts — so the policy can say exactly that.
+	header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+}
+
+www.belki.dev {
+	redir https://belki.dev{uri} permanent
+}
+
+refcat.belki.dev {
+	root * /srv/sites/refcat
+	file_server
+	import static_headers
+
+	header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+}
+
+# A static export of commissioned work for Smart Move Management SL, published
+# as a portfolio demo. Two things are deliberate here:
+#
+#   1. `X-Robots-Tag` as well as the `<meta name="robots">` in each page. The
+#      company has its own domain; this copy must not compete with it in search
+#      results, and a header covers the assets the meta tag cannot.
+#   2. No PHP. See deploy/export-smartmove.sh for why — in short, the source
+#      relies on `.htaccess` to hide its enquiry log and its mail credentials,
+#      and neither protection survives being served by Caddy.
+smartmove.belki.dev {
+	root * /srv/sites/smartmove
+	file_server
+	import static_headers
+
+	header X-Robots-Tag "noindex, nofollow"
+
+	# Google Fonts for the stylesheet and the font files; inline style
+	# attributes in the markup; planet.js fetches assets/world.svg from origin.
+	header Content-Security-Policy "default-src 'none'; img-src 'self' data:; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+}
+
+# Each additional project on this box gets a block like one of the above and,
+# if it needs a runtime, a service in compose.yaml. Caddy is the only thing
+# holding 80 and 443.
 #
 #	something.belki.dev {
 #		reverse_proxy something:3000

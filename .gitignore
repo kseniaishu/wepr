@@ -60,3 +60,9 @@ data/grid/*.partial.npz
 # .claude/ holds agent definitions and the local dev-server config.
 CLAUDE.md
 .claude/
+
+# The Smart Move demo is a static export of a real company's website, built by
+# deploy/export-smartmove.sh from a source tree outside this repository. It is
+# deliberately not committed: this repo is public, and the client's site is not
+# ours to publish. deploy/sync-sites.sh ships it from a local build.
+deploy/sites/smartmove/

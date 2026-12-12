@@ -1,0 +1,244 @@
+/* Shared stylesheet for belki.dev and refcat.belki.dev.
+ *
+ * Copied into each site at build time rather than linked across subdomains:
+ * one file to edit, no cross-origin request, and each site stays servable on
+ * its own. No webfonts — the pages must render instantly on a cold visit from
+ * a recruiter's phone, and a system stack costs nothing and never flashes.
+ */
+
+:root {
+	--ink: #16191d;
+	--ink-soft: #4a5057;
+	--ink-faint: #7c838c;
+	--bg: #fbfaf8;
+	--panel: #ffffff;
+	--rule: #e3e0da;
+	--accent: #1d5fa8;
+	--accent-soft: #eaf1f9;
+	--code-bg: #f4f2ee;
+	--mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+	--sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--ink: #e8e9ec;
+		--ink-soft: #a7aeb8;
+		--ink-faint: #767d87;
+		--bg: #0e1116;
+		--panel: #151a21;
+		--rule: #262c35;
+		--accent: #6ea8e8;
+		--accent-soft: #15202e;
+		--code-bg: #11151b;
+	}
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font: 400 17px/1.65 var(--sans);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+.shell {
+	max-width: 50rem;
+	margin: 0 auto;
+	padding: 0 1.5rem;
+}
+
+/* ---------------------------------------------------------------- masthead */
+
+.masthead {
+	padding: 5rem 0 2.5rem;
+	border-bottom: 1px solid var(--rule);
+}
+
+.masthead h1 {
+	margin: 0;
+	font-size: clamp(2rem, 6vw, 2.9rem);
+	font-weight: 600;
+	letter-spacing: -0.021em;
+	line-height: 1.1;
+}
+
+.masthead .role {
+	margin: 0.9rem 0 0;
+	font-size: 1.12rem;
+	color: var(--ink-soft);
+	max-width: 34rem;
+}
+
+.meta {
+	margin: 1.6rem 0 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.55rem 1.4rem;
+	font-size: 0.92rem;
+	color: var(--ink-faint);
+}
+
+.meta a { color: var(--ink-soft); }
+
+/* ----------------------------------------------------------------- content */
+
+main { padding: 3rem 0 1rem; }
+
+h2.section {
+	margin: 0 0 1.8rem;
+	font-size: 0.78rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--ink-faint);
+}
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+
+/* ------------------------------------------------------------------- cards */
+
+.project {
+	border: 1px solid var(--rule);
+	border-radius: 10px;
+	background: var(--panel);
+	overflow: hidden;
+	margin-bottom: 1.6rem;
+}
+
+.project .shot {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-bottom: 1px solid var(--rule);
+	background: var(--code-bg);
+}
+
+.project .body { padding: 1.5rem 1.6rem 1.6rem; }
+
+.project h3 {
+	margin: 0;
+	font-size: 1.28rem;
+	font-weight: 600;
+	letter-spacing: -0.012em;
+}
+
+.project h3 .kind {
+	display: block;
+	margin-top: 0.3rem;
+	font-size: 0.78rem;
+	font-weight: 500;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: var(--ink-faint);
+}
+
+.project .claim {
+	margin: 0.9rem 0 0;
+	color: var(--ink-soft);
+}
+
+/* The one measured number per project. A claim with a figure behind it reads
+ * differently from a claim without one, so it gets its own line. */
+.figure-line {
+	margin: 1.1rem 0 0;
+	padding: 0.75rem 0.9rem;
+	background: var(--accent-soft);
+	border-radius: 7px;
+	font: 500 0.92rem/1.5 var(--mono);
+	color: var(--ink);
+}
+
+.links {
+	margin: 1.3rem 0 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+
+.links a {
+	display: inline-block;
+	padding: 0.42rem 0.95rem;
+	border: 1px solid var(--rule);
+	border-radius: 999px;
+	font-size: 0.9rem;
+	font-weight: 500;
+	text-decoration: none;
+	color: var(--ink);
+}
+
+.links a:hover { border-color: var(--accent); color: var(--accent); }
+.links a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.links a.primary:hover { opacity: 0.88; color: #fff; }
+
+.links a.muted { color: var(--ink-faint); }
+
+/* -------------------------------------------------------------------- prose */
+
+.prose p { max-width: 38rem; }
+.prose h3 {
+	margin: 2.4rem 0 0.6rem;
+	font-size: 1.1rem;
+	font-weight: 600;
+	letter-spacing: -0.008em;
+}
+
+pre {
+	margin: 1.4rem 0;
+	padding: 1.1rem 1.2rem;
+	overflow-x: auto;
+	background: var(--code-bg);
+	border: 1px solid var(--rule);
+	border-radius: 8px;
+	font: 400 0.86rem/1.6 var(--mono);
+	color: var(--ink);
+}
+
+code { font-family: var(--mono); font-size: 0.92em; }
+p code, li code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+
+figure { margin: 2rem 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; }
+figcaption { margin-top: 0.7rem; font-size: 0.88rem; color: var(--ink-faint); }
+
+.facts {
+	width: 100%;
+	border-collapse: collapse;
+	margin: 1.6rem 0;
+	font-size: 0.94rem;
+}
+
+.facts th, .facts td {
+	text-align: left;
+	padding: 0.6rem 0.8rem 0.6rem 0;
+	border-bottom: 1px solid var(--rule);
+	vertical-align: top;
+}
+
+.facts th { width: 11rem; font-weight: 500; color: var(--ink-faint); }
+.facts td .mono { font-family: var(--mono); font-size: 0.92em; }
+
+/* ------------------------------------------------------------------ footer */
+
+footer {
+	margin-top: 4rem;
+	padding: 2rem 0 4rem;
+	border-top: 1px solid var(--rule);
+	font-size: 0.9rem;
+	color: var(--ink-faint);
+}
+
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 34rem) {
+	body { font-size: 16px; }
+	.masthead { padding-top: 3rem; }
+	.facts th { width: auto; display: block; padding-bottom: 0.1rem; border: 0; }
+	.facts td { display: block; padding-left: 0; }
+}

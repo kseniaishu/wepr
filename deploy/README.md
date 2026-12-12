@@ -55,7 +55,20 @@ serves the pages that need no model, and `/api/status` reports what is missing.
       reports/
       processed/
       figures/
+    sites/               shipped by sync-sites.sh; served off disk by Caddy
+      landing/           belki.dev          — in git
+      refcat/            refcat.belki.dev   — in git
+      smartmove/         smartmove.belki.dev — NOT in git (see below)
 ```
+
+Four names on one box. Only `wepr` needs a process:
+
+| Name | Served by | Source |
+|---|---|---|
+| `belki.dev` | Caddy, from disk | `deploy/sites/landing/` |
+| `wepr.belki.dev` | `gunicorn` in the `wepr` container | this repository |
+| `refcat.belki.dev` | Caddy, from disk | `deploy/sites/refcat/` |
+| `smartmove.belki.dev` | Caddy, from disk | built by `export-smartmove.sh` |
 
 ## First deploy
 
@@ -95,12 +108,28 @@ usermod -aG docker deploy
 
 | Type | Host | Value |
 |---|---|---|
+| A | `@` | the server's IPv4 |
+| A | `www` | the server's IPv4 |
 | A | `wepr` | the server's IPv4 |
-| AAAA | `wepr` | the server's IPv6 (Hetzner gives you one) |
+| A | `refcat` | the server's IPv4 |
+| A | `smartmove` | the server's IPv4 |
+| AAAA | each of the above | the server's IPv6 (Hetzner gives you one) |
 
-Wait for `dig +short wepr.belki.dev` to return the server before starting Caddy —
-requesting a certificate for a name that does not resolve yet burns a Let's
-Encrypt rate-limit attempt.
+The apex record replaces whatever the registrar parked there; `belki.dev`
+currently resolves to a Namecheap parking page, and that has to go or the
+landing page is unreachable.
+
+Wait for every name to resolve before starting Caddy:
+
+```bash
+for h in belki.dev www.belki.dev wepr.belki.dev refcat.belki.dev smartmove.belki.dev; do
+	printf '%-24s %s\n' "$h" "$(dig +short "$h" A)"
+done
+```
+
+Requesting a certificate for a name that does not resolve yet burns a Let's
+Encrypt rate-limit attempt, and the limit is per registered domain — five
+failures on `belki.dev` blocks all five names, not one.
 
 **`.dev` is on the HSTS preload list**, so HTTPS is mandatory: browsers refuse
 plain HTTP to this domain before a request is ever sent. Caddy obtains and renews
@@ -153,6 +182,51 @@ ssh deploy@<server> 'cd /srv/wepr/repo && docker compose -f deploy/compose.yaml 
 The restart is required: the app loads everything once at startup by design, so a
 running container will not notice new files on its own.
 
+## The static sites
+
+Three of the four names are plain files. Caddy serves them from `/srv/sites`,
+mounted read-only into its container, and re-reads them per request — so a sync
+needs no restart and no reload.
+
+```bash
+deploy/build-sites.sh          # landing + refcat: stylesheet, card images
+deploy/export-smartmove.sh     # Smart Move v2 -> static HTML
+deploy/sync-sites.sh deploy@<server>
+```
+
+`build-sites.sh` copies `sites/_shared/site.css` into each site and builds the
+card images at 1200×675 from the top of each source screenshot, then writes the
+real pixel dimensions back into the `<img>` tags so the cards reserve their
+space and the page does not jump as images arrive.
+
+### Why the Smart Move site is exported rather than run
+
+The source is PHP, and it protects two directories with `.htaccess` files
+containing `Deny from all`.
+
+**Caddy does not read `.htaccess`.** It ignores those files silently — no
+warning, no error — and serves the directories normally. Putting that source
+behind Caddy as-is publishes `data/submissions.log`, which holds every enquiry
+with names and email addresses, and leaves `lib/config.php` and its Gmail app
+password one path-matching mistake from being served as text.
+
+Three of its four pages are pure templating — an include and a `$pageTitle`.
+Only `contact.php` does server-side work. So exporting costs one contact form
+that nobody clicking from a CV will submit, and removes a PHP-FPM container, a
+credentials file, an enquiry log and both `.htaccess` dependencies. The form
+markup is kept and intercepted by a small `demo.js`, which says plainly that
+nothing was sent rather than failing silently.
+
+The export is **not committed**: this repository is public and the site belongs
+to a client. It is rebuilt locally and shipped by `sync-sites.sh`.
+
+### Why the demo is kept out of search results
+
+`smartmove.belki.dev` sends `X-Robots-Tag: noindex, nofollow` and every page
+carries a matching `<meta name="robots">`. The company has its own domain; a
+portfolio copy must not compete with it or be mistaken for it. The header
+covers the assets the meta tag cannot.
+
 ## Adding another project to the same box
 
 Add a service to `compose.yaml` and a block to the `Caddyfile`:
@@ -168,6 +242,20 @@ and gets its certificate on first request. Do not publish ports on the
 application containers — only Caddy binds 80 and 443, so nothing else is exposed
 directly.
 
+A project that is **just files** needs no service at all — a directory under
+`sites/` and a block importing the shared snippet:
+
+```
+something.belki.dev {
+	root * /srv/sites/something
+	file_server
+	import static_headers
+}
+```
+
+If it is PHP, read "Why the Smart Move site is exported" above first. The
+`.htaccess` trap applies to every Apache-era project that lands on this box.
+
 ## Caveats
 
 - **The image has not been built on this machine.** Docker was not installed
@@ -181,6 +269,16 @@ directly.
   `paths.py`. Installed editable from `/app` that resolves to `/app` and every
   data path is right; installed normally the package lands in `site-packages` and
   `ROOT` points somewhere meaningless. Do not "tidy" that into a regular install.
+- **The Caddyfile has not been validated by Caddy.** Docker is not installed
+  where this was written, so the static-site blocks and the `static_headers`
+  snippet are reasoned, not executed. Validate before the first reload, because
+  an invalid config takes all four sites down together:
+
+  ```bash
+  docker compose -f deploy/compose.yaml exec caddy \
+      caddy validate --config /etc/caddy/Caddyfile
+  ```
+
 - **Keep the `caddy_data` volume.** It holds the certificates. Deleting it means
   re-requesting them and risking Let's Encrypt rate limits.
 - **The forecast is dated, and the archive runs about a week behind.** A deployed

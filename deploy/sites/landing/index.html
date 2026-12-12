@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ksenia Ishutina — Data Science Projects</title>
+<meta name="description" content="Three projects by Ksenia Ishutina, Data Science student at the Universitat Politècnica de València: a backtested forecasting app, a public-registry data pipeline, and a corporate website.">
+<meta name="theme-color" content="#fbfaf8">
+<meta property="og:title" content="Ksenia Ishutina — Data Science Projects">
+<meta property="og:description" content="A backtested forecasting app, a public-registry data pipeline, and a corporate website. Live demos and source.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="shell">
+    <h1>Ksenia Ishutina</h1>
+    <p class="role">
+      Data Science student at the Universitat Politècnica de València.
+      I build things that state what they do not know &mdash; every number below
+      is measured against a baseline, and the measurement is in the repository.
+    </p>
+    <ul class="meta">
+      <li><a href="mailto:kseni.ishutina@gmail.com">kseni.ishutina@gmail.com</a></li>
+      <li><a href="https://github.com/kseniaishu">github.com/kseniaishu</a></li>
+      <li>Valencia, Spain</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+  <div class="shell">
+    <h2 class="section">Projects</h2>
+
+    <article class="project">
+      <img class="shot" src="img/wepr.jpg" alt="The wepr city index, showing next-day and seasonal estimates as two separate products" width="1200" height="675" loading="lazy">
+      <div class="body">
+        <h3>
+          wepr
+          <span class="kind">Machine learning &middot; Python, scikit-learn, Flask, Docker</span>
+        </h3>
+        <p class="claim">
+          Next-day and seasonal temperature and precipitation estimates for twenty
+          cities in Spain and Portugal, from models trained on 76 years of ECMWF
+          reanalysis. Forecasting and climatology are served as two deliberately
+          separate claims, because conflating them is the easiest way to be wrong
+          in public.
+        </p>
+        <p class="figure-line">
+          Next-day MAE 0.77–1.35&nbsp;°C &mdash; beats persistence on 20/20 cities &mdash; 455 tests
+        </p>
+        <div class="links">
+          <a class="primary" href="https://wepr.belki.dev">Open the app</a>
+          <a href="https://github.com/kseniaishu/wepr">Source</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="project">
+      <img class="shot" src="img/refcat.jpg" alt="Amenity counts within 500 m of two cadastral parcels, one in central València and one in Tavernes Blanques" width="1200" height="632" loading="lazy">
+      <div class="body">
+        <h3>
+          refcat
+          <span class="kind">Data acquisition &middot; Python, WFS/OGC, Overpass, geospatial</span>
+        </h3>
+        <p class="claim">
+          What the Spanish public registers know about a cadastral parcel: the
+          official building assessment on file, and what is within walking
+          distance of it. Two registers published separately, joined on the
+          reference that connects them &mdash; and the join is verified
+          arithmetically rather than assumed.
+        </p>
+        <p class="figure-line">
+          Geometry check: computed 432.1&nbsp;m² vs. official 432&nbsp;m² &mdash; 0.02%
+        </p>
+        <div class="links">
+          <a class="primary" href="https://refcat.belki.dev">How it works</a>
+          <a href="https://github.com/kseniaishu/refcat">Source</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="project">
+      <img class="shot" src="img/smartmove.jpg" alt="The Smart Move Management home page, with a planet drawn live in the browser" width="1200" height="675" loading="lazy">
+      <div class="body">
+        <h3>
+          Smart Move Management
+          <span class="kind">Commissioned website &middot; PHP, HTML/CSS, JavaScript</span>
+        </h3>
+        <p class="claim">
+          A corporate site for a Valencia technology group, built and signed off
+          by the company. Three complete design directions were delivered as
+          working sites rather than mock-ups, so the choice was made from real
+          pages. The planet on the home page is drawn in the browser from a
+          vector map, so the whole site carries no video and almost no image
+          weight.
+        </p>
+        <p class="figure-line">
+          Four pages, 544&nbsp;KB total &mdash; no webfonts blocking, works without JavaScript
+        </p>
+        <div class="links">
+          <a class="primary" href="https://smartmove.belki.dev">View the demo</a>
+          <a class="muted" href="https://smartmove.belki.dev/contact.html">Contact page</a>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</main>
+
+<footer>
+  <div class="shell">
+    <p>
+      Source for both Python projects is on
+      <a href="https://github.com/kseniaishu">GitHub</a>.
+      The Smart Move link is a static demo copy of commissioned work, kept out of
+      search results so it cannot be mistaken for the company&rsquo;s own site.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
