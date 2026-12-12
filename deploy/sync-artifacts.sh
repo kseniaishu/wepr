@@ -13,11 +13,11 @@
 set -euo pipefail
 
 TARGET="${1:-}"
-REMOTE_DIR="${REMOTE_DIR:-/srv/wepr/repo/artifacts}"
+REMOTE_DIR="${REMOTE_DIR:-/srv/wepr/repo/deploy/artifacts}"
 
 if [[ -z "$TARGET" ]]; then
     echo "usage: $0 user@host" >&2
-    echo "       REMOTE_DIR=/srv/wepr/repo/artifacts (override with the env var)" >&2
+    echo "       REMOTE_DIR=/srv/wepr/repo/deploy/artifacts (override with the env var)" >&2
     exit 2
 fi
 

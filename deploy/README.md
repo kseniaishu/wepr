@@ -50,15 +50,24 @@ serves the pages that need no model, and `/api/status` reports what is missing.
     deploy/
       compose.yaml
       Caddyfile
-    artifacts/           NOT in git; created by sync-artifacts.sh
-      models/
-      reports/
-      processed/
-      figures/
-    sites/               shipped by sync-sites.sh; served off disk by Caddy
-      landing/           belki.dev        — in git
-      refcat/            refcat.belki.dev — in git
+      artifacts/         NOT in git; created by sync-artifacts.sh
+        models/
+        reports/
+        processed/
+        figures/
+      sites/             in git; served off disk by Caddy
+        landing/         belki.dev
+        refcat/          refcat.belki.dev
 ```
+
+**Both `artifacts/` and `sites/` live under `deploy/`, not beside it.** Compose
+resolves relative volume paths against the directory holding the compose file,
+so `./artifacts` in `deploy/compose.yaml` means `/srv/wepr/repo/deploy/artifacts`.
+Put them a level higher and the bind mounts silently create empty directories:
+the app boots, finds no models, and `/api/status` reports everything missing —
+which looks like a failed sync rather than a wrong path. Check with
+`docker compose -f deploy/compose.yaml config` if in doubt; it prints the
+resolved absolute paths.
 
 Three names on one box. Only `wepr` needs a process:
 
@@ -173,6 +182,12 @@ anything missing.
 ssh deploy@<server> 'cd /srv/wepr/repo && git pull && docker compose -f deploy/compose.yaml up -d --build'
 ```
 
+**Static sites** — the landing page or the refcat write-up:
+
+```bash
+ssh deploy@<server> 'cd /srv/wepr/repo && git pull'
+```
+
 **After re-running the pipeline** — new models, metrics or figures:
 
 ```bash
@@ -190,13 +205,16 @@ mounted read-only into its container, and re-reads them per request — so a syn
 needs no restart and no reload.
 
 ```bash
-deploy/build-sites.sh                      # landing + refcat: stylesheet, card images
-deploy/sync-sites.sh deploy@<server>
+deploy/build-sites.sh     # stylesheet, card images, <img> dimensions
+git add -A deploy/sites && git commit && git push
+ssh deploy@<server> 'cd /srv/wepr/repo && git pull'
 ```
 
-`export-smartmove.sh` is not part of this flow; it builds a static copy of the
-Smart Move site for hosting elsewhere, and `sync-sites.sh` explicitly excludes
-`sites/smartmove/` so a local build cannot reach this server by accident.
+Both sites are committed, so **`git pull` is the deploy**. There is no rsync
+step and nothing to restart: Caddy reads the files per request.
+
+`export-smartmove.sh` is not part of this flow. It builds a static copy of the
+Smart Move site for hosting elsewhere, and its output is gitignored.
 
 `build-sites.sh` copies `sites/_shared/site.css` into each site and builds the
 card images at 1200×675 from the top of each source screenshot, then writes the
