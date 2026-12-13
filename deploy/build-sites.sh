@@ -63,12 +63,28 @@ card_map_panel() {
 	rm -f "$tmp"
 }
 
+# Append a content hash to an asset's URL, replacing any hash already there.
+#
+# Caddy serves these with `max-age=604800`, and the filenames never change
+# between builds -- so without this, a replaced image stays invisible to anyone
+# who has already loaded the page, for a week, while the server happily serves
+# the new bytes. That is exactly what happened the first time the cards were
+# swapped. A hash in the query string means a changed file is a changed URL,
+# which is what makes a long cache lifetime safe rather than a liability.
+bust() {
+	local html="$1" rel="$2" file="$3"
+	REL="$rel" H="$(shasum -a256 "$file" | cut -c1-8)" perl -pi -e '
+		my ($rel, $h) = ($ENV{REL}, $ENV{H});
+		s/\Q$rel\E(?:\?v=[0-9a-f]+)?(?=")/$rel?v=$h/g;
+	' "$html"
+}
+
 # Rewrite width=/height= on the <img> whose src matches, to the file's real size.
 stamp_dims() {
 	local html="$1" src_attr="$2" img="$3"
 	SRC_ATTR="$src_attr" W="$(px pixelWidth "$img")" H="$(px pixelHeight "$img")" perl -pi -e '
 		my ($s, $w, $h) = ($ENV{SRC_ATTR}, $ENV{W}, $ENV{H});
-		if (index($_, "src=\"$s\"") >= 0) {
+		if (index($_, "src=\"$s") >= 0) {
 			s/width="\d+"/width="$w"/;
 			s/height="\d+"/height="$h"/;
 		}
@@ -85,13 +101,17 @@ card_from_top  "$CARDS/smartmove-hero.jpg"   "$SITES/landing/img/smartmove.jpg"
 
 for pair in img/wepr.jpg img/refcat.jpg img/smartmove.jpg; do
 	stamp_dims "$SITES/landing/index.html" "$pair" "$SITES/landing/$pair"
+	bust       "$SITES/landing/index.html" "$pair" "$SITES/landing/$pair"
 done
+bust "$SITES/landing/index.html" css/site.css "$SITES/landing/css/site.css"
 
 echo "→ refcat page"
 mkdir -p "$SITES/refcat/css" "$SITES/refcat/img"
 cp "$SITES/_shared/site.css" "$SITES/refcat/css/site.css"
 sips --resampleWidth 1400 -s format png \
 	"$CARDS/refcat-amenities.png" --out "$SITES/refcat/img/amenities.png" >/dev/null
+bust "$SITES/refcat/index.html" img/amenities.png "$SITES/refcat/img/amenities.png"
+bust "$SITES/refcat/index.html" css/site.css      "$SITES/refcat/css/site.css"
 
 echo "✓ built"
 du -sh "$SITES"/landing "$SITES"/refcat | sed 's/^/    /'
