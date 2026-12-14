@@ -11,7 +11,7 @@ served by a Flask app from models trained on 76 years of ECMWF reanalysis.**
 
 | | |
 |---|---|
-| **Record** | 1950-01-01 → 2026-11-15 · 28,078 days · 76.9 years · 20 cities · **0.00% missing** |
+| **Record** | 1950-01-01 → 2026-12-07 · 28,100 days · 76.9 years · 20 cities · **0.00% missing** |
 | **Source** | ERA5-Land (temperature, 0.1°) + ERA5 (precipitation, 0.25°), via the Open-Meteo archive |
 | **Models** | 60 — next-day temperature, next-day rain, seasonal expectation, one set per city |
 | **Headline** | next-day temperature **MAE 0.77–1.35 °C**, beating persistence by 5.5–11.3% on 20/20 cities |
@@ -36,7 +36,7 @@ served rather than implying all of them always are.
 ![A city page](docs/images/ui-city.png)
 
 A city page shows both products and refuses to blur them. The next-day panel is dated
-at both ends — predicted *from* 2026-11-15, describing 2026-11-16 — carries the
+at both ends — predicted *from* 2026-12-07, describing 2026-12-08 — carries the
 observations it was predicted from, and puts the model in a table **beside both
 baselines** with the measured skill against each. The two rain figures sit next to a
 note saying they are not multiplied together, because the original version of this
@@ -88,7 +88,7 @@ gives **252 folds** per next-day model and **66** per seasonal model.
 | Next-day temperature | skill vs. day-of-year climatology | +42.6% – +54.5% (median +48.6%) | |
 | Next-day temperature | skill vs. persistence | **+5.5% – +11.3%** (median +8.9%) | |
 | Next-day rain | Brier score | 0.135 – 0.217 (median 0.187) | 20 / 20 |
-| Next-day rain | Brier skill vs. climatology | +9.3% – +29.1% (median +15.6%) | |
+| Next-day rain | Brier skill vs. climatology | +17.5% – +32.3% (median +25.0%) | |
 | Seasonal temperature | MAE | 1.41 – 2.57 °C (median 1.94) | |
 | Seasonal temperature | 80% interval coverage | 78.1% – 80.1% (nominal 80%) | 20 / 20 calibrated |
 
